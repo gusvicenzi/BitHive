@@ -50,6 +50,39 @@ export class FleetService {
       return view(updated);
     });
   }
+  /**
+   * Re-points an existing miner at a new address while keeping its history.
+   * The new address must answer as a miner and, when both sides report a MAC,
+   * as the same physical device. Nothing is written to the miner.
+   */
+  async changeAddress(id: string, input: string) {
+    const address = addressSchema.parse(input);
+    return this.locks.run(id, () => this.limiter.run(async () => {
+      const device = await this.device(id);
+      if (device.demo) throw new AppError('invalidInput');
+      if (address === device.address) throw new AppError('addressUnchanged');
+      const existing = await this.db.device.findUnique({ where: { address } });
+      if (existing && existing.id !== id) throw new AppError('duplicateDevice', 409);
+      if (await this.db.tuningRun.findFirst({ where: { deviceId: id, activeSlot: 1 } })) throw new AppError('tuningOwnsDevice', 409);
+      const reading = await this.hardware.read(address);
+      const known = snapshotOf(device)?.mac?.toLowerCase();
+      const found = reading.snapshot.mac?.toLowerCase();
+      if (known && found && known !== found) throw new AppError('differentMiner', 409);
+      let updated: Device;
+      try {
+        [updated] = await this.db.$transaction([
+          this.db.device.update({ where: { id }, data: { address } }),
+          this.db.configChange.create({ data: { deviceId: id, before: JSON.stringify({ address: device.address }), requested: JSON.stringify({ address }), after: JSON.stringify({ address }), result: 'verified' } }),
+          this.db.event.create({ data: { deviceId: id, kind: 'addressChanged' } }),
+        ]);
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new AppError('duplicateDevice', 409);
+        throw error;
+      }
+      await persistReading(this.db, updated, reading.snapshot);
+      return view(await this.device(id));
+    }));
+  }
   async enableDemo() {
     for (let index = 1; index <= 3; index++) {
       const address = `demo-${index}`;

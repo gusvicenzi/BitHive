@@ -64,6 +64,11 @@ export async function createApp(db: PrismaClient, options: { service?: FleetServ
     const { name } = z.object({ name: displayNameSchema }).strict().parse(req.body);
     return service.renameDisplayName(id, name);
   });
+  app.post('/api/devices/:id/address', async req => {
+    const { id } = z.object({ id: z.string().min(1).max(64) }).parse(req.params);
+    const { address } = z.object({ address: addressSchema }).strict().parse(req.body);
+    return service.changeAddress(id, address);
+  });
   app.get('/api/devices/:id/profiles', async req => {
     const { id } = z.object({ id: z.string().min(1).max(64) }).parse(req.params);
     if (!await db.device.findUnique({ where: { id } })) throw new AppError('notFound', 404);

@@ -115,3 +115,52 @@ describe('miner names', () => {
     } finally { await app.close(); }
   });
 });
+
+describe('miner address changes', () => {
+  const reading = (mac?: string) => ({ raw: { version: 'fixture' }, snapshot: normalize({ version: 'fixture', hostname: 'rig', ...(mac ? { macAddr: mac } : {}) }) });
+  async function setup(mac = 'AA:BB:CC:DD:EE:01') {
+    const adapter = new DemoAdapter(); const read = vi.spyOn(adapter, 'read'); read.mockResolvedValue(reading(mac));
+    const service = new FleetService(fixture.db, adapter);
+    const device = await service.register('192.168.1.42', 'Desk');
+    await fixture.db.metric.create({ data: { deviceId: device.id, hashRate: 500 } });
+    return { adapter, read, service, device };
+  }
+  it('moves the miner to a new address and keeps its data without writing to it', async () => {
+    const { adapter, service, device } = await setup(); const patch = vi.spyOn(adapter, 'patch');
+    const updated = await service.changeAddress(device.id, ' 192.168.1.99 ');
+    expect(updated.id).toBe(device.id); expect(updated.address).toBe('192.168.1.99'); expect(updated.name).toBe('Desk');
+    expect(await fixture.db.metric.count({ where: { deviceId: device.id, hashRate: 500 } })).toBe(1);
+    expect(await fixture.db.event.count({ where: { deviceId: device.id, kind: 'addressChanged' } })).toBe(1);
+    expect(await fixture.db.configChange.count({ where: { requested: JSON.stringify({ address: '192.168.1.99' }) } })).toBe(1);
+    expect(patch).not.toHaveBeenCalled();
+  });
+  it('rejects duplicates, unchanged, invalid, unknown and demo targets', async () => {
+    const { service, device } = await setup();
+    await service.register('192.168.1.50');
+    await expect(service.changeAddress(device.id, '192.168.1.50')).rejects.toThrow('duplicateDevice');
+    await expect(service.changeAddress(device.id, '192.168.1.42')).rejects.toThrow('addressUnchanged');
+    await expect(service.changeAddress(device.id, 'bad address!')).rejects.toThrow();
+    await expect(service.changeAddress('missing', '192.168.1.60')).rejects.toThrow('notFound');
+    await service.enableDemo();
+    const demo = (await service.list()).find(d => d.demo)!;
+    await expect(service.changeAddress(demo.id, '192.168.1.61')).rejects.toThrow();
+  });
+  it('leaves everything unchanged when the new address is unreachable or another miner', async () => {
+    const { read, service, device } = await setup();
+    read.mockRejectedValueOnce(new Error('down'));
+    await expect(service.changeAddress(device.id, '192.168.1.70')).rejects.toThrow();
+    read.mockResolvedValueOnce(reading('AA:BB:CC:DD:EE:99'));
+    await expect(service.changeAddress(device.id, '192.168.1.71')).rejects.toThrow('differentMiner');
+    expect((await service.list())[0].address).toBe('192.168.1.42');
+    expect(await fixture.db.event.count({ where: { kind: 'addressChanged' } })).toBe(0);
+  });
+  it('validates the HTTP request', async () => {
+    const { service, device } = await setup(); const app = await createApp(fixture.db, { service });
+    const post = (payload: unknown) => app.inject({ method: 'POST', url: `/api/devices/${device.id}/address`, headers, payload: payload as object });
+    expect((await post({ address: '192.168.1.80' })).statusCode).toBe(200);
+    expect((await post({ address: '192.168.1.81', extra: 1 })).statusCode).toBe(400);
+    expect((await post({ address: '' })).statusCode).toBe(400);
+    expect((await post({ address: '192.168.1.80' })).statusCode).toBe(400);
+    await app.close();
+  });
+});

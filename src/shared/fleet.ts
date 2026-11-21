@@ -3,7 +3,7 @@ import { poolAccountFromUser, type PoolProfile } from './pool-profiles.js';
 export type FleetSeries = { id: string; metrics: MetricView[] };
 export type FleetHistory = { bucketMinutes: number; series: FleetSeries[] };
 export type FleetMetric = MetricView & { contributors?: Partial<Record<MetricField, number>> };
-export type MetricField = 'hashRate' | 'power' | 'temp' | 'vrTemp';
+export type MetricField = 'hashRate' | 'power' | 'temp' | 'vrTemp' | 'fanRpm';
 const host = (value: string) => value.trim().toLowerCase().replace(/^stratum\+(tcp|ssl):\/\//, '').replace(/\/$/, '');
 export function poolGroups(devices: DeviceView[], profiles: PoolProfile[]) {
   const groups = new Map<string, { key: string; endpoint: string | null; account: string; names: string[]; confirmed: boolean; demo: boolean; devices: DeviceView[] }>();

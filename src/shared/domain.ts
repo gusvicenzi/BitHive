@@ -65,6 +65,8 @@ export interface DeviceView {
   snapshot: Snapshot | null;
 }
 export interface MetricView {
+  /** Absent in older clients; null when firmware supplies no RPM reading. */
+  fanRpm?: number | null;
   timestamp: string;
   hashRate: number | null;
   power: number | null;

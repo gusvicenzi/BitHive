@@ -18,7 +18,7 @@ export async function persistReading(db: PrismaClient, device: Device, snapshot:
       ...(before?.hostname && device.name === before.hostname && snapshot.hostname?.trim() ? { name: snapshot.hostname.trim().slice(0, 80) } : {}),
     } }),
     db.metric.create({ data: { deviceId: device.id, timestamp: now, hashRate: snapshot.hashRate, power: snapshot.power, temp: snapshot.temp,
-      vrTemp: snapshot.vrTemp, errorRate: snapshot.errorRate, accepted: snapshot.accepted, rejected: snapshot.rejected } }),
+      fanRpm: snapshot.fanRpm, vrTemp: snapshot.vrTemp, errorRate: snapshot.errorRate, accepted: snapshot.accepted, rejected: snapshot.rejected } }),
     ...(device.failures || !device.lastSeen ? [db.event.create({ data: { deviceId: device.id, kind: 'connected', timestamp: now } })] : []),
     ...(changed ? [db.configChange.create({ data: { deviceId: device.id, before: JSON.stringify(before.settings), requested: '{}', after: JSON.stringify(snapshot.settings), result: 'observed', timestamp: now } })] : []),
   ]);

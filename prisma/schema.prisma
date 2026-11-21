@@ -47,6 +47,7 @@ model Metric {
   hashRate    Float?
   power       Float?
   temp        Float?
+  fanRpm      Float?
   vrTemp      Float?
   errorRate   Float?
   accepted    Float?

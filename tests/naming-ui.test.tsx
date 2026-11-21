@@ -67,4 +67,29 @@ describe('miner name controls', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('does not support');
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
+  it('changes the address of a real miner and hides the form for demo miners', async () => {
+    const fetch = vi.fn(() => response({})); vi.stubGlobal('fetch', fetch); const updated = vi.fn(async () => {});
+    const real = { ...(await device()), demo: false, address: '192.168.1.42' };
+    const { unmount } = render(<DeviceNaming device={real} busy={false} onUpdated={updated} />);
+    const save = screen.getByRole('button', { name: 'Change address & verify' });
+    expect(save).toBeDisabled();
+    await userEvent.clear(screen.getByLabelText('Miner address (IP)'));
+    await userEvent.type(screen.getByLabelText('Miner address (IP)'), '192.168.1.99');
+    await userEvent.click(save);
+    expect(await screen.findByRole('status')).toHaveTextContent('Address updated');
+    expect(fetch.mock.calls[0][0]).toBe('/api/devices/a/address');
+    expect(JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toEqual({ address: '192.168.1.99' });
+    expect(updated).toHaveBeenCalledTimes(1);
+    unmount();
+    render(<DeviceNaming device={await device()} busy={false} onUpdated={updated} />);
+    expect(screen.queryByLabelText('Miner address (IP)')).toBeNull();
+  });
+  it('shows the server error when the address is rejected', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => response({ error: 'differentMiner' }, false)));
+    render(<DeviceNaming device={{ ...(await device()), demo: false, address: '192.168.1.42' }} busy={false} onUpdated={vi.fn(async () => {})} />);
+    await userEvent.clear(screen.getByLabelText('Miner address (IP)'));
+    await userEvent.type(screen.getByLabelText('Miner address (IP)'), '192.168.1.99');
+    await userEvent.click(screen.getByRole('button', { name: 'Change address & verify' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('different miner');
+  });
 });

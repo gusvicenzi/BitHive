@@ -79,6 +79,7 @@
   "rejected": "Shares rejeitadas",
   "errorRate": "Erros de hash",
   "fanRpm": "Rotação da ventoinha",
+  "fanRpmHistoryHint": "O histórico de RPM começa com esta atualização. O firmware precisa informar a rotação; leituras ausentes aparecem como lacunas. As médias podem suavizar quedas breves. Um zero informado significa 0 RPM, sem confirmar uma falha da ventoinha.",
   "regulatorTemp": "Temperatura do regulador",
   "uptime": "Tempo de atividade",
   "uptimeHours": "{{value}} horas",
@@ -168,7 +169,9 @@
     "scheduleLimit": "O limite de 100 agendamentos foi atingido.",
     "scheduleOffline": "Aguardando uma nova conexão. Verifique a alimentação e a rede do minerador.",
     "scheduleSuperseded": "O agendamento mudou antes que esta operação fosse executada.",
-    "scheduleProtection": "A proteção do firmware ou uma falha de hardware está ativa. Resolva antes de aplicar os perfis agendados."
+    "scheduleProtection": "A proteção do firmware ou uma falha de hardware está ativa. Resolva antes de aplicar os perfis agendados.",
+    "addressUnchanged": "Este já é o endereço atual do minerador.",
+    "differentMiner": "O dispositivo neste endereço é outro minerador (o ID de hardware não confere). O histórico não foi alterado."
   },
   "results": {
     "verified": "Verificado",
@@ -190,7 +193,8 @@
     "restartAcknowledged": "Solicitação de reinicialização recebida",
     "restartRestarted": "Reinicialização observada",
     "restartUnknown": "Resultado da reinicialização desconhecido",
-    "restartRejected": "Reinicialização rejeitada"
+    "restartRejected": "Reinicialização rejeitada",
+    "addressChanged": "Endereço do minerador alterado"
   },
   "changed": "Alterada",
   "passwordChanged": "Senha da pool",
@@ -594,5 +598,9 @@
     },
     "activityType": "Mudanças de perfil agendadas",
     "scrollHint": "Role para os lados para ver o perfil de cada período."
-  }
+  },
+  "minerAddress": "Endereço do minerador (IP)",
+  "minerAddressHint": "Use quando o minerador receber um novo IP. O BitHive confere se o novo endereço responde como o mesmo minerador e mantém histórico, agendas e perfis. Nada é gravado no minerador.",
+  "saveAddress": "Alterar endereço e verificar",
+  "addressSaved": "Endereço atualizado. O histórico foi mantido."
 }

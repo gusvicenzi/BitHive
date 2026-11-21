@@ -79,6 +79,7 @@
   "rejected": "Rejected shares",
   "errorRate": "Hash errors",
   "fanRpm": "Fan RPM",
+  "fanRpmHistoryHint": "RPM history starts with this update. Firmware must report fan RPM; missing readings remain gaps. Bucket averages can smooth brief drops. A reported zero means 0 RPM, not a confirmed fan failure.",
   "regulatorTemp": "Regulator temperature",
   "uptime": "Uptime",
   "uptimeHours": "{{value}} hours",
@@ -168,7 +169,9 @@
     "scheduleLimit": "The limit of 100 schedules has been reached.",
     "scheduleOffline": "Waiting for a fresh connection. Check the miner’s power and network.",
     "scheduleSuperseded": "The schedule changed before this operation could run.",
-    "scheduleProtection": "Firmware protection or a hardware fault is active. Resolve it before applying scheduled profiles."
+    "scheduleProtection": "Firmware protection or a hardware fault is active. Resolve it before applying scheduled profiles.",
+    "addressUnchanged": "This is already the miner’s current address.",
+    "differentMiner": "The device at this address is a different miner (its hardware ID does not match). History was not changed."
   },
   "results": {
     "verified": "Verified",
@@ -190,7 +193,8 @@
     "restartAcknowledged": "Restart acknowledged",
     "restartRestarted": "Restart observed",
     "restartUnknown": "Restart outcome unknown",
-    "restartRejected": "Restart rejected"
+    "restartRejected": "Restart rejected",
+    "addressChanged": "Miner address changed"
   },
   "changed": "Changed",
   "passwordChanged": "Pool password",
@@ -594,5 +598,9 @@
     },
     "activityType": "Scheduled profile changes",
     "scrollHint": "Scroll sideways to see every period’s profile."
-  }
+  },
+  "minerAddress": "Miner address (IP)",
+  "minerAddressHint": "Use this when the miner gets a new IP. BitHive checks that the new address answers as the same miner, then keeps all history, schedules and profiles. Nothing is written to the miner.",
+  "saveAddress": "Change address & verify",
+  "addressSaved": "Address updated. History was kept."
 }

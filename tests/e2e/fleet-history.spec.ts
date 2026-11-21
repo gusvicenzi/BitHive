@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 test('collapsible active-pool groups, fleet graphs and individual VRM history work on desktop and mobile', async ({ page }) => {
   const settings = { stratumURL: 'pool.test', stratumPort: 3333, stratumUser: 'account.worker', fallbackStratumURL: 'solo.local', fallbackStratumPort: 3334, fallbackStratumUser: 'wallet.worker' };
   const devices = ['a', 'b', 'c'].map((id, index) => ({ id, name: `Miner ${id}`, address: `fixture-${id}`, demo: false, status: 'online', lastSeen: new Date().toISOString(), snapshot: { hashRate: 1200, power: 20, temp: 50 + index, vrTemp: 60 + index, isUsingFallbackStratum: index === 2, model: 'Gamma', settings, capabilities: { writable: [], frequencies: [], voltages: [], poolMode: 'none' } } }));
-  const metrics = (index: number) => Array.from({ length: 50 }, (_, i) => ({ timestamp: new Date(Date.UTC(2026, 9, 28, 14, i)).toISOString(), hashRate: 1200 + Math.sin(i / 3 + index) * 50, power: 20 + Math.cos(i / 4 + index), temp: 50 + index * 2 + Math.sin(i / 4), vrTemp: 60 + index * 3 + Math.cos(i / 3), errorRate: 0 }));
+  const metrics = (index: number) => Array.from({ length: 50 }, (_, i) => ({ timestamp: new Date(Date.UTC(2026, 9, 28, 14, i)).toISOString(), hashRate: 1200 + Math.sin(i / 3 + index) * 50, power: 20 + Math.cos(i / 4 + index), temp: 50 + index * 2 + Math.sin(i / 4), vrTemp: 60 + index * 3 + Math.cos(i / 3), errorRate: 0, fanRpm: i === 10 ? 0 : 4000 + Math.round(Math.sin(i / 4) * 300) }));
   await page.route('**/api/devices', route => route.fulfill({ json: devices }));
   await page.route('**/api/pool-profiles', route => route.fulfill({ json: [{ id: 'p', name: 'Solo profile', settings: { stratumURL: 'solo.local', stratumPort: 3334, stratumAccount: 'wallet' } }] }));
   await page.route('**/api/fleet/history?*', route => route.fulfill({ json: { bucketMinutes: 1, series: devices.map((d, i) => ({ id: d.id, metrics: metrics(i) })) } }));
@@ -44,6 +44,17 @@ test('collapsible active-pool groups, fleet graphs and individual VRM history wo
   await page.getByLabel('Chart metric').selectOption('vrTemp');
   await expect(page.getByRole('slider', { name: 'Inspect VRM temperature history' })).toBeVisible();
   await page.screenshot({ path: 'test-results/miner-vrm-mobile.png', fullPage: true });
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.getByLabel('Chart metric').selectOption('fanRpm');
+    const fan = page.getByRole('slider', { name: 'Inspect Fan RPM history' });
+    await expect(fan).toBeVisible();
+    await fan.focus(); await fan.press('Home');
+    await expect(page.getByRole('tooltip')).toContainText('RPM');
+    await page.screenshot({ path: `test-results/fan-rpm-${width}.png`, fullPage: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
   await page.getByLabel('Language').selectOption('pt-BR');
   await expect(page.getByRole('option', { name: 'Temperatura do VRM' })).toBeAttached();
+  await expect(page.getByRole('slider', { name: 'Explorar histórico de Rotação da ventoinha' })).toBeVisible();
 });
