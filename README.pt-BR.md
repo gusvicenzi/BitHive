@@ -14,7 +14,7 @@ O BitHive atende quem minera em casa com um ou mais aparelhos Bitaxe/ESP-Miner n
 - Histórico local de hashrate, potência e temperatura, com escalas de unidades e dicas com valor/data ao passar o mouse, tocar ou usar o teclado; shares aceitas/rejeitadas, erros, temperatura do regulador, atividade, rotação e melhor dificuldade quando informados.
 - Coleta independente de abas do navegador, enquanto o servidor Node estiver ativo.
 - Configuração da pool principal, conta/endereço de pagamento e worker, além de senha. Suporte aos campos antigos e ao slot principal ativo de firmware com múltiplas pools.
-- Seleção de frequência e tensão entre as opções fornecidas pelo aparelho, ou valores personalizados após confirmação de risco; refrigeração automática ou manual quando suportada.
+- Seleção de frequência e tensão entre as opções fornecidas pelo aparelho, ou valores personalizados após confirmação de risco; refrigeração automática ou manual quando suportada, incluindo a temperatura alvo da refrigeração automática (35–66 °C) quando o firmware informa `temptarget`.
 - Perfis de operação nomeados, salvos por aparelho, e ações em lote para até 50 selecionados, com resultado individual.
 - Interface em inglês e português brasileiro, idioma persistido, datas e números localizados.
 - Demonstração com três mineradores simulados e configurações persistidas, sem mineração nem conexão com pools reais.
@@ -154,6 +154,7 @@ Ao alterar o esquema, use `npm run db:dev`, de preferência com diretório de da
 | Campos diferentes no Starminer | Métricas ausentes são toleradas; opções desconhecidas permanecem somente para leitura. Informe modelo e versão sem segredos. |
 | Alteração não verificada | Inspecione o AxeOS e aguarde o firmware estabilizar; timeout não prova que nada mudou. |
 | Campo da ventoinha desativado | Selecione refrigeração manual; o firmware deve informar esse recurso. |
+| Campo de temperatura alvo desativado | Selecione refrigeração automática; o firmware deve informar `temptarget`, o que firmware antigo ou personalizado pode não fazer. |
 | Gráficos vazios | Deixe o servidor coletar pelo menos duas amostras e escolha período com dados. |
 | Leituras desatualizadas | Verifique rede/energia e intervalo de recuperação; use atualização manual depois da reconexão. |
 | Erro de migração | Confira escrita, espaço em disco e servidores duplicados. Preserve o backup e não redefina o banco. |
@@ -222,7 +223,7 @@ Reordene Seus mineradores pela alça ao lado de cada linha (arraste, toque ou us
 
 Os detalhes mostram primeiro status, hashrate (incluindo médias do firmware), potência, eficiência, temperaturas do chip/VRM e erros de hash; tensão de entrada e última atualização vêm em seguida com os dados de hardware. As cores interpolam entre referências visuais: chip 40/55/65/75°C e VRM 45/65/85/105°C (baixa/média/alta/perigo). Os pontos de perigo usam como referência THROTTLE_TEMP e TPS546_THROTTLE_TEMP do ESP-Miner em `main/tasks/power_management_task.c`; os pontos intermediários são escolhas visuais, não limites informados pelo firmware. Variantes podem diferir. Nenhuma proteção ou ajuste do minerador é alterado. Temperaturas ausentes/negativas ficam neutras; leituras desatualizadas usam cores suaves e borda tracejada.
 
-Os detalhes mostram a porcentagem atual da ventoinha (`fanspeed`, 0–100%) junto com o RPM. O valor vem da telemetria do firmware, inclusive em modo automático; a configuração manual salva nunca é usada como substituta. Leituras ausentes ou inválidas mostram “—”.
+Os detalhes mostram a porcentagem atual da ventoinha (`fanspeed`, 0–100%) junto com o RPM; a lista da frota mostra a mesma porcentagem na coluna Velocidade da ventoinha, com o RPM ao passar o mouse. O valor vem da telemetria do firmware, inclusive em modo automático; a configuração manual salva nunca é usada como substituta. Leituras ausentes ou inválidas mostram “—”.
 
 ### Grupos de pool e histórico da frota
 

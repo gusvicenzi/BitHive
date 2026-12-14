@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { PrismaClient } from '@prisma/client';
 import { FleetService } from '../src/server/service.js';
@@ -26,11 +26,15 @@ async function create(data = input(), enabled = true) {
 }
 async function settings(deviceId: string) { return (await fleet.list()).find(d => d.id === deviceId)?.snapshot?.settings; }
 beforeAll(async () => { fixture = await testDatabase(); });
+afterEach(() => { vi.useRealTimers(); });
 afterAll(async () => { await app?.close(); await fixture?.close(); });
 beforeEach(async () => {
   await app?.close(); vi.restoreAllMocks();
   await fixture.db.schedule.deleteMany(); await fixture.db.device.deleteMany();
-  now = Date.parse('2026-10-26T12:00:00Z'); adapter = new DemoAdapter(); fleet = new FleetService(fixture.db, adapter);
+  now = Date.parse('2026-10-26T12:00:00Z');
+  // History queries window from the wall clock; pin it near the scheduler clock so fixed dates never age out.
+  vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(Date.parse('2026-10-30T12:00:00Z'));
+  adapter = new DemoAdapter(); fleet = new FleetService(fixture.db, adapter);
   first = (await fleet.register('miner-1')).id; second = (await fleet.register('miner-2')).id;
   const profile = async (deviceId: string, name: string, frequency: number) => (await fixture.db.profile.create({ data: { deviceId, name, settings: JSON.stringify({ frequency, coreVoltage: 1150, autofanspeed: 1 }) } })).id;
   dayA = await profile(first, 'A Fast', 550); nightA = await profile(first, 'A Efficient', 400);

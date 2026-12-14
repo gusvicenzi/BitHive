@@ -97,13 +97,14 @@ describe('fleet error column', () => {
       { id: 'b', address: 'demo-2', name: 'Missing miner', demo: true, status: 'online', lastSeen: null, snapshot: { ...snapshot, errorRate: undefined } },
       { id: 'c', address: 'demo-3', name: 'Stale miner', demo: true, status: 'stale', lastSeen: null, snapshot: { ...snapshot, errorRate: 2.45 } },
     ] })));
-    render(<App />); expect(await screen.findByRole('columnheader', { name: 'Hash error (%)' })).toBeInTheDocument();
+    render(<App />); const header = await screen.findByRole('columnheader', { name: 'Hash error (%)' });
+    const errorColumn = within(header.closest('tr')!).getAllByRole('columnheader').indexOf(header);
     const current = screen.getByRole('button', { name: 'Current miner' }).closest('tr')!;
-    expect(within(current).getAllByRole('cell')[8]).toHaveTextContent('0.93%');
+    expect(within(current).getAllByRole('cell')[errorColumn]).toHaveTextContent('0.93%');
     const missing = screen.getByRole('button', { name: 'Missing miner' }).closest('tr')!;
-    expect(within(missing).getAllByRole('cell')[8]).toHaveTextContent('—%');
+    expect(within(missing).getAllByRole('cell')[errorColumn]).toHaveTextContent('—%');
     const stale = screen.getByRole('button', { name: 'Stale miner' }).closest('tr')!;
-    expect(stale).toHaveClass('stale-row'); expect(within(stale).getAllByRole('cell')[8]).toHaveTextContent('2.45%');
+    expect(stale).toHaveClass('stale-row'); expect(within(stale).getAllByRole('cell')[errorColumn]).toHaveTextContent('2.45%');
   });
 });
 

@@ -8,6 +8,8 @@ test('miner details include fleet readings, a prioritized first row and independ
   await page.goto('/');
   const row = page.locator('tbody tr');
   await expect(row.locator('.temperature-reading')).toHaveCount(2);
+  await expect(row.locator('.fleet-fan')).toHaveText('60%');
+  await expect(row.locator('.fleet-fan')).toHaveAttribute('title', '4,000 RPM');
   await expect(row.locator('.temperature-reading').nth(0)).toHaveAttribute('title', /^Chip:/);
   await expect(row.locator('.temperature-reading').nth(0)).toHaveAttribute('data-band', 'high');
   await expect(row.locator('.temperature-reading').nth(1)).toHaveAttribute('title', /^VRM:/);

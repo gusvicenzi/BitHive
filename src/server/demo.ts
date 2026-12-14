@@ -9,7 +9,7 @@ export class DemoAdapter implements MinerAdapter {
   restore(address: string, settings: Settings) { this.state.set(address, settings); }
   async read(address: string): Promise<Reading> {
     const index = Number(address.split('-').at(-1)) || 1;
-    const settings = { frequency: 525, coreVoltage: 1150, autofanspeed: 1, manualFanSpeed: 60, stratumURL: 'pool.example.com', stratumPort: 3333, stratumUser: `demo.worker${index}`, fallbackStratumURL: 'backup.example.com', fallbackStratumPort: 3334, fallbackStratumUser: `demo.backup${index}`, ...this.state.get(address) };
+    const settings = { frequency: 525, coreVoltage: 1150, autofanspeed: 1, manualFanSpeed: 60, temptarget: 60, stratumURL: 'pool.example.com', stratumPort: 3333, stratumUser: `demo.worker${index}`, fallbackStratumURL: 'backup.example.com', fallbackStratumPort: 3334, fallbackStratumUser: `demo.backup${index}`, ...this.state.get(address) };
     const wave = Math.sin(Date.now() / 18000 + index);
     const raw = infoSchema.parse({
       ...settings, isUsingFallbackStratum: 0, ASICModel: index === 3 ? 'BM1366' : 'BM1370', deviceModel: index === 1 ? 'Starminer 601' : index === 3 ? 'Ultra' : 'Gamma',

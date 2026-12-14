@@ -13,7 +13,7 @@ export const infoSchema = z.object({
   uptimeSeconds: n, fanrpm: n, fanspeed: z.number().finite().min(0).max(100).optional().catch(undefined), bestDiff: z.union([z.string().max(64), z.number().finite()]).optional(),
   expectedHashrate: n, actualFrequency: n, overheat_mode: n, miningPaused: z.boolean().optional(),
   resetReason: s, hardware_fault: s, power_fault: s,
-  frequency: n, coreVoltage: n, autofanspeed: n, manualFanSpeed: n,
+  frequency: n, coreVoltage: n, autofanspeed: n, manualFanSpeed: n, temptarget: n,
   stratumURL: s, stratumPort: n, stratumUser: s, primaryPoolIndex: n, secondaryPoolIndex: n,
   isUsingFallbackStratum: z.union([z.literal(0), z.literal(1), z.boolean()]).optional().catch(undefined),
   fallbackStratumURL: s, fallbackStratumPort: n, fallbackStratumUser: s,
@@ -44,7 +44,7 @@ function poolSlot(info: Info, target: PoolTarget) {
 }
 export function normalize(info: Info, asic?: z.infer<typeof asicSchema>): Snapshot {
   const settings: Snapshot['settings'] = {};
-  for (const key of ['hostname', 'frequency', 'coreVoltage', 'autofanspeed', 'manualFanSpeed', 'stratumURL', 'stratumPort', 'stratumUser', 'fallbackStratumURL', 'fallbackStratumPort', 'fallbackStratumUser'] as const) {
+  for (const key of ['hostname', 'frequency', 'coreVoltage', 'autofanspeed', 'manualFanSpeed', 'temptarget', 'stratumURL', 'stratumPort', 'stratumUser', 'fallbackStratumURL', 'fallbackStratumPort', 'fallbackStratumUser'] as const) {
     if (info[key] !== undefined) Object.assign(settings, { [key]: info[key] });
   }
   const slot = poolSlot(info, 'primary');
@@ -64,6 +64,8 @@ export function normalize(info: Info, asic?: z.infer<typeof asicSchema>): Snapsh
   if (info.coreVoltage !== undefined && asic?.voltageOptions.length) writable.push('coreVoltage');
   if (info.autofanspeed === 0 || info.autofanspeed === 1) writable.push('autofanspeed');
   if (info.manualFanSpeed !== undefined) writable.push('manualFanSpeed');
+  // Only firmware that reports a target can have one written; never assume support.
+  if (info.temptarget !== undefined) writable.push('temptarget');
   if (poolMode !== 'none') writable.push(...poolFields.primary);
   if (fallbackPoolMode !== 'none') writable.push(...poolFields.fallback);
   return {
@@ -95,6 +97,7 @@ export function validateCapabilities(settings: Settings, snapshot: Snapshot, cus
   if (!customValuesAcknowledged && settings.frequency !== undefined && !snapshot.capabilities.frequencies.includes(settings.frequency)) throw new AppError('unsupportedProfile');
   if (!customValuesAcknowledged && settings.coreVoltage !== undefined && !snapshot.capabilities.voltages.includes(settings.coreVoltage)) throw new AppError('unsupportedProfile');
   if (settings.manualFanSpeed !== undefined && (settings.autofanspeed ?? snapshot.settings.autofanspeed) !== 0) throw new AppError('manualFanRequiresManualMode');
+  if (settings.temptarget !== undefined && (settings.autofanspeed ?? snapshot.settings.autofanspeed) !== 1) throw new AppError('tempTargetRequiresAutoMode');
 }
 export class AxeAdapter implements MinerAdapter {
   constructor(private send: Transport = transport) {}

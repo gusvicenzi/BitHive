@@ -14,7 +14,7 @@ BitHive is intended for home miners running one or more Bitaxe/ESP-Miner devices
 - Collect metrics independently of browser sessions. A running Node server is required.
 - Configure primary and fallback pools, accounts/payout/workers, and passwords using legacy or slot APIs. Payout formats are determined by the pool.
 - Manage fleet-wide pool profiles from the sidebar: create, copy collected settings from a Bitaxe, edit and delete. Choose primary or fallback when copying from a Bitaxe. Load a profile into either pool in miner configuration, review the generated worker and password, and apply with readback verification. Profiles save address, port and account without a worker; passwords are never stored. Up to 100 shared profiles.
-- Select device-reported frequency/voltage options or acknowledge custom inputs, and use supported automatic/manual fan controls. Save and load named operating profiles per miner.
+- Select device-reported frequency/voltage options or acknowledge custom inputs, and use supported automatic/manual fan controls, including the automatic-cooling target temperature (35–66 °C) when firmware reports `temptarget`. Save and load named operating profiles per miner.
 - Refresh or configure up to 50 selected miners with an individual result for each. Configuration fields show current values, highlight unsaved edits, and send only edited fields for a single miner.
 - Restart an individual miner explicitly from its configuration after saving. Restart commands are audited, serialized with other device work, never automatically retried, and report acknowledgement separately from an observed uptime reset.
 - English and complete Brazilian Portuguese UI, persisted language preference, localized numbers and dates.
@@ -163,6 +163,7 @@ Schema contributors can use `npm run db:dev` to create a migration, preferably a
 | Starminer fields differ | Monitoring tolerates missing fields; unknown operating options remain read-only. Provide sanitized firmware/model information for adapter updates. |
 | Configuration is not verified | Reopen AxeOS and inspect actual state; allow firmware to settle. Never assume a timeout means nothing changed. |
 | Manual fan field disabled | Select manual cooling first. Firmware must expose manual fan settings. |
+| Target temperature field disabled | Select automatic cooling first. Firmware must report `temptarget`; older or custom firmware may not. |
 | Empty charts | Keep the server running for at least two samples; select a period containing observations. |
 | Stale or offline values | Last successful data remains visible. Check power/network and backoff; use a manual refresh after recovery. |
 | Migration error | Check write access and free disk space, stop duplicate servers, and preserve a backup. Do not reset user data. |
@@ -225,7 +226,7 @@ Reorder Your miners using the grip beside each row (drag, touch, or focus the gr
 
 Miner details show status, hashrate (including firmware averages), power, efficiency, chip/VRM temperatures and hash errors first; input voltage and last update follow with hardware facts. Temperature colors interpolate between display reference anchors: chip 40/55/65/75°C and VRM 45/65/85/105°C (low/mid/high/danger). The danger anchors reference upstream ESP-Miner THROTTLE_TEMP and TPS546_THROTTLE_TEMP in `main/tasks/power_management_task.c`; intermediate anchors are UI reference choices, not firmware-reported limits. Firmware variants may differ. No device protection or tuner setting changes. Missing/negative temperature readings are neutral; stale temperatures are desaturated and marked with a dashed border.
 
-Miner details show live fan duty (`fanspeed`, 0–100%) together with RPM. This comes from firmware telemetry, including automatic cooling; the saved manual fan setting is never substituted. Missing or invalid duty readings show “—”.
+Miner details show live fan duty (`fanspeed`, 0–100%) together with RPM; the fleet list shows the same duty in a Fan speed column, with RPM on hover. This comes from firmware telemetry, including automatic cooling; the saved manual fan setting is never substituted. Missing or invalid duty readings show “—”.
 
 ### Fleet pool groups and history
 

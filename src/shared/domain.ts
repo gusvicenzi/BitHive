@@ -3,12 +3,17 @@ import { z } from 'zod';
 export const addressSchema = z.string().trim().toLowerCase().max(253).regex(/^(?=.{1,253}$)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/).refine(s => !s.includes('..'));
 export const displayNameSchema = z.string().trim().min(1).max(80);
 export const hostnameSchema = z.string().trim().toLowerCase().min(1).max(63).regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/);
+/** Upstream ESP-Miner NVS bounds for `temptarget`; out-of-range writes are rejected, not clamped. */
+export const TEMP_TARGET_MIN = 35;
+export const TEMP_TARGET_MAX = 66;
 export const settingsSchema = z.object({
   hostname: hostnameSchema.optional(),
   frequency: z.number().int().min(1).max(65535).optional(),
   coreVoltage: z.number().int().min(1).max(65535).optional(),
   autofanspeed: z.union([z.literal(0), z.literal(1)]).optional(),
   manualFanSpeed: z.number().int().min(0).max(100).optional(),
+  /** Automatic-cooling target in °C; upstream ESP-Miner enforces 35–66. */
+  temptarget: z.number().int().min(TEMP_TARGET_MIN).max(TEMP_TARGET_MAX).optional(),
   stratumURL: z.string().trim().min(1).max(255).regex(/^[a-zA-Z0-9._:-]+$/).optional(),
   stratumPort: z.number().int().min(1).max(65535).optional(),
   stratumUser: z.string().trim().min(1).max(255).optional(),

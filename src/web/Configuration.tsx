@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ActionResult, DeviceView, Settings } from '../shared/domain';
+import { TEMP_TARGET_MAX, TEMP_TARGET_MIN, type ActionResult, type DeviceView, type Settings } from '../shared/domain';
 import { api } from './api';
 import { poolFields, poolSettingsFor, poolWorkerName, type PoolAccounts, type PoolProfile, type PoolTarget } from '../shared/pool-profiles';
 
@@ -39,7 +39,7 @@ export function Configuration({ device, count, busy, onApply, onUpdated, showRes
     } catch (error) { workerError = error instanceof Error ? error.message : 'poolWorkerInvalid'; }
   }
   const changes = draftChanges(activeDraft, snapshot.settings, count > 1);
-  const values = Object.fromEntries(Object.entries(activeDraft).map(([key, value]) => [key, ['frequency', 'coreVoltage', 'autofanspeed', 'manualFanSpeed', 'stratumPort', 'fallbackStratumPort'].includes(key) ? Number(value) : value])) as Settings;
+  const values = Object.fromEntries(Object.entries(activeDraft).map(([key, value]) => [key, ['frequency', 'coreVoltage', 'autofanspeed', 'manualFanSpeed', 'temptarget', 'stratumPort', 'fallbackStratumPort'].includes(key) ? Number(value) : value])) as Settings;
   const inputValue = (key: keyof Settings) => activeDraft[key] ?? (isSecret(key) ? '' : String(snapshot.settings[key as keyof typeof snapshot.settings] ?? ''));
   const inputState = (key: keyof Settings) => ({ className: changes.dirty.includes(key) ? 'config-input is-dirty' : 'config-input', 'aria-describedby': changes.dirty.includes(key) ? `unsaved-${device.id}` : undefined });
   useEffect(() => {
@@ -65,6 +65,7 @@ export function Configuration({ device, count, busy, onApply, onUpdated, showRes
     const next = { ...previous, [key]: value };
     if (value === String(snapshot.settings[key as keyof typeof snapshot.settings] ?? '') || (isSecret(key) && value === '')) delete next[key];
     if (key === 'autofanspeed' && value === '1') delete next.manualFanSpeed;
+    if (key === 'autofanspeed' && value === '0') delete next.temptarget;
     return next;
   }); };
   const options = (key: 'frequency' | 'coreVoltage') => key === 'frequency' ? snapshot.capabilities.frequencies : snapshot.capabilities.voltages;
@@ -145,7 +146,11 @@ export function Configuration({ device, count, busy, onApply, onUpdated, showRes
         </select></label>
         <label>{t('manualFanSpeed')}<input type="number" min="0" max="100" step="1" disabled={!supported('manualFanSpeed') || (values.autofanspeed ?? snapshot.settings.autofanspeed) !== 0}
           {...inputState('manualFanSpeed')} value={inputValue('manualFanSpeed')} onChange={event => set('manualFanSpeed', event.target.value)} /></label>
+        <label>{t('temptarget')}<input type="number" min={TEMP_TARGET_MIN} max={TEMP_TARGET_MAX} step="1" disabled={!supported('temptarget') || (values.autofanspeed ?? snapshot.settings.autofanspeed) !== 1}
+          {...inputState('temptarget')} aria-describedby={[inputState('temptarget')['aria-describedby'], `temptarget-hint-${device.id}`].filter(Boolean).join(' ')}
+          value={inputValue('temptarget')} onChange={event => set('temptarget', event.target.value)} /></label>
       </div>
+      <p id={`temptarget-hint-${device.id}`} className="muted">{supported('temptarget') ? t('temptargetHint', { min: TEMP_TARGET_MIN, max: TEMP_TARGET_MAX }) : t('temptargetUnavailable')}</p>
       {(!supported('frequency') || !supported('coreVoltage')) && <p className="notice">{t('unsupportedTuning')}</p>}
     </fieldset>
     {(['primary', 'fallback'] as const).map(target => {
